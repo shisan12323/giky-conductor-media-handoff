@@ -1,0 +1,26 @@
+{
+  "name": "giky_media_handoff_decision",
+  "description": "Route a saved Giky media task status before delivery, without submitting or modifying the task.",
+  "version": 1,
+  "schemaVersion": 2,
+  "restartable": true,
+  "inputParameters": [
+    "status",
+    "manualApproval"
+  ],
+  "tasks": [
+    {
+      "name": "select_handoff_route",
+      "taskReferenceName": "select_route",
+      "type": "JSON_JQ_TRANSFORM",
+      "inputParameters": {
+        "status": "${workflow.input.status}",
+        "manualApproval": "${workflow.input.manualApproval}",
+        "queryExpression": "if (.status | type) != \"string\" or (.manualApproval | type) != \"boolean\" then {route:\"invalid_input\"} elif .status == \"succeeded\" then if .manualApproval then {route:\"human_approval\"} else {route:\"handoff\"} end elif .status == \"needs_review\" then {route:\"investigate_provider_status\"} elif .status == \"failed\" then {route:\"investigate_failed_task\"} elif .status == \"queued\" or .status == \"submitting\" or .status == \"running\" then {route:\"wait_for_next_status\"} else {route:\"invalid_input\"} end"
+      }
+    }
+  ],
+  "outputParameters": {
+    "decision": "${select_route.output.result}"
+  }
+}

@@ -1,0 +1,20 @@
+name: Verify Giky media handoff in Conductor OSS
+on: [push]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      NATIVE_IMAGE: conductoross/conductor@sha256:351a4bc96c12cd6cee4cde6466de076a4fa91c1c04c0d6e87462fae63d04b98d
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fetch the published Conductor image
+        run: docker pull "$NATIVE_IMAGE"
+      - name: Run the native isolated workflow
+        run: |
+          docker run --detach --name giky-native --network none "$NATIVE_IMAGE"
+          trap 'docker logs --tail 60 giky-native; docker rm -f giky-native' EXIT
+          pid="$(docker inspect --format '{{.State.Pid}}' giky-native)"
+          sudo nsenter --target "$pid" --net -- runuser -u "$(id -un)" -- python3 "$PWD/verify.py"
