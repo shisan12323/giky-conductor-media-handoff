@@ -50,9 +50,9 @@ def verify():
         ({"status": "succeeded"}, "invalid_input"),
     )
     for payload, route in cases:
-        response = call(f"/workflow/execute/{definition['name']}/1?waitForSeconds=6", payload)
-        assert response["status"] == "COMPLETED", response
-        assert response["output"] == {"decision": {"route": route}}, response
+        response = call(f"/workflow/execute/{definition['name']}/1?waitForSeconds=6", {"input": payload})
+        assert response["status"] == "COMPLETED", response["status"]
+        assert response["output"] == {"decision": {"route": route}}, (payload, response["output"])
     print(f"Conductor OSS 3.34.10 registered the workflow and executed all {len(cases)} saved-task routing fixtures.")
 
 
